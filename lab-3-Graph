@@ -1,0 +1,256 @@
+#include <iostream>
+#include <string>
+#include <utility>
+
+using namespace std;
+
+class GraphNode {
+public:
+    string name;
+    GraphNode** neighbors;
+    int neighborCount;
+
+    GraphNode(const string& name) : name(name), neighbors(nullptr), neighborCount(0) {}
+
+    ~GraphNode() {
+        delete[] neighbors;
+    }
+
+    void addNeighbor(GraphNode* node) {
+        for (int i = 0; i < neighborCount; i++) {
+            if (neighbors[i] == node) {
+                return;
+            }
+        }
+        GraphNode** next = new GraphNode*[neighborCount + 1];
+        for (int i = 0; i < neighborCount; i++) {
+            next[i] = neighbors[i];
+        }
+        next[neighborCount] = node;
+        delete[] neighbors;
+        neighbors = next;
+        neighborCount++;
+    }
+
+    void removeNeighbor(GraphNode* node) {
+        int idx = -1;
+        for (int i = 0; i < neighborCount; i++) {
+            if (neighbors[i] == node) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx == -1) {
+            return;
+        }
+        GraphNode** next = (neighborCount - 1 > 0) ? new GraphNode*[neighborCount - 1] : nullptr;
+        int k = 0;
+        for (int i = 0; i < neighborCount; i++) {
+            if (i != idx) {
+                next[k++] = neighbors[i];
+            }
+        }
+        delete[] neighbors;
+        neighbors = next;
+        neighborCount--;
+    }
+};
+
+class Graph {
+private:
+    GraphNode** nodes;
+    int nodeCount;
+    GraphNode* startNode;
+
+    int findIndex(const string& name) const {
+        for (int i = 0; i < nodeCount; i++) {
+            if (nodes[i]->name == name) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    void clear() {
+        for (int i = 0; i < nodeCount; i++) {
+            delete nodes[i];
+        }
+        delete[] nodes;
+        nodes = nullptr;
+        nodeCount = 0;
+        startNode = nullptr;
+    }
+
+    void copyFrom(const Graph& other) {
+        if (other.nodeCount == 0) {
+            nodes = nullptr;
+            nodeCount = 0;
+            startNode = nullptr;
+            return;
+        }
+        nodeCount = other.nodeCount;
+        nodes = new GraphNode*[nodeCount];
+        for (int i = 0; i < nodeCount; i++) {
+            nodes[i] = new GraphNode(other.nodes[i]->name);
+        }
+        for (int i = 0; i < nodeCount; i++) {
+            for (int j = 0; j < other.nodes[i]->neighborCount; j++) {
+                int idx = other.findIndex(other.nodes[i]->neighbors[j]->name);
+                if (idx != -1) {
+                    nodes[i]->addNeighbor(nodes[idx]);
+                }
+            }
+        }
+        if (other.startNode != nullptr) {
+            int startIdx = other.findIndex(other.startNode->name);
+            startNode = (startIdx != -1) ? nodes[startIdx] : nullptr;
+        } else {
+            startNode = nullptr;
+        }
+    }
+
+public:
+    Graph() : nodes(nullptr), nodeCount(0), startNode(nullptr) {}
+
+    Graph(const Graph& other) : nodes(nullptr), nodeCount(0), startNode(nullptr) {
+        copyFrom(other);
+    }
+
+    Graph(Graph&& other) noexcept
+        : nodes(other.nodes), nodeCount(other.nodeCount), startNode(other.startNode) {
+        other.nodes = nullptr;
+        other.nodeCount = 0;
+        other.startNode = nullptr;
+    }
+
+    ~Graph() {
+        clear();
+    }
+
+    Graph& operator=(const Graph& other) {
+        if (this != &other) {
+            clear();
+            copyFrom(other);
+        }
+        return *this;
+    }
+
+    Graph& operator=(Graph&& other) noexcept {
+        if (this != &other) {
+            clear();
+            nodes = other.nodes;
+            nodeCount = other.nodeCount;
+            startNode = other.startNode;
+            other.nodes = nullptr;
+            other.nodeCount = 0;
+            other.startNode = nullptr;
+        }
+        return *this;
+    }
+
+    void addNode(const string& name) {
+        if (findIndex(name) != -1) {
+            return;
+        }
+        GraphNode** next = new GraphNode*[nodeCount + 1];
+        for (int i = 0; i < nodeCount; i++) {
+            next[i] = nodes[i];
+        }
+        next[nodeCount] = new GraphNode(name);
+        delete[] nodes;
+        nodes = next;
+        if (startNode == nullptr) {
+            startNode = nodes[nodeCount];
+        }
+        nodeCount++;
+    }
+
+    void addEdge(const string& name1, const string& name2) {
+        int idx1 = findIndex(name1);
+        int idx2 = findIndex(name2);
+        if (idx1 == -1 || idx2 == -1 || idx1 == idx2) {
+            return;
+        }
+        nodes[idx1]->addNeighbor(nodes[idx2]);
+        nodes[idx2]->addNeighbor(nodes[idx1]);
+    }
+
+    Graph& operator-=(const string& name) {
+        int idx = findIndex(name);
+        if (idx == -1) {
+            return *this;
+        }
+        GraphNode* target = nodes[idx];
+        for (int i = 0; i < nodeCount; i++) {
+            if (i != idx) {
+                nodes[i]->removeNeighbor(target);
+            }
+        }
+        GraphNode** next = (nodeCount - 1 > 0) ? new GraphNode*[nodeCount - 1] : nullptr;
+        int k = 0;
+        for (int i = 0; i < nodeCount; i++) {
+            if (i != idx) {
+                next[k++] = nodes[i];
+            }
+        }
+        if (startNode == target) {
+            startNode = (nodeCount - 1 > 0) ? next[0] : nullptr;
+        }
+        delete target;
+        delete[] nodes;
+        nodes = next;
+        nodeCount--;
+        return *this;
+    }
+
+    void print() const {
+        cout << "Start: " << (startNode ? startNode->name : "None") << endl;
+        for (int i = 0; i < nodeCount; i++) {
+            cout << nodes[i]->name << ": ";
+            for (int j = 0; j < nodes[i]->neighborCount; j++) {
+                cout << nodes[i]->neighbors[j]->name << " ";
+            }
+            cout << endl;
+        }
+    }
+};
+
+int main() {
+    Graph* A = new Graph();
+    A->addNode("V1");
+    A->addNode("V2");
+    A->addNode("V3");
+    A->addNode("V4");
+    A->addEdge("V1", "V2");
+    A->addEdge("V2", "V3");
+    A->addEdge("V3", "V4");
+    A->addEdge("V1", "V4");
+
+    cout << "Graph A:" << endl;
+    A->print();
+
+    Graph* B = new Graph(*A);
+    *B -= "V2";
+    *B -= "V4";
+    cout << "\nGraph B (copied from A, deleted V2 and V4):" << endl;
+    B->print();
+
+    delete A;
+    A = nullptr;
+
+    Graph* C = new Graph();
+    *C = *B;
+    cout << "\nGraph C (C = B):" << endl;
+    C->print();
+
+    A = new Graph();
+    *A = move(*C);
+    cout << "\nGraph A (moved from C):" << endl;
+    A->print();
+
+    delete A;
+    delete B;
+    delete C;
+
+    return 0;
+}
