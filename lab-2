@@ -1,0 +1,179 @@
+#include <iostream>
+#include <string>
+
+using namespace std;
+
+class DevelopmentTask {
+private:
+    string name;
+    string description;
+    const string type;
+    double estimatedTime;
+    static int count;
+
+public:
+    DevelopmentTask()
+        : name("Unknown"), description("None"), type("General"), estimatedTime(0.0) {
+        count++;
+    }
+
+    DevelopmentTask(string name, string description, string type, double estimatedTime)
+        : name(name), description(description), type(type), estimatedTime(estimatedTime) {
+        count++;
+    }
+
+    DevelopmentTask(string name, string type)
+        : name(name), description("None"), type(type), estimatedTime(0.0) {
+        count++;
+    }
+
+    ~DevelopmentTask() {
+        count--;
+    }
+
+    string getName() const { return name; }
+    void setName(string name) { this->name = name; }
+
+    string getDescription() const { return description; }
+    void setDescription(string description) { this->description = description; }
+
+    string getType() const { return type; }
+
+    double getEstimatedTime() const { return estimatedTime; }
+    void setEstimatedTime(double estimatedTime) { this->estimatedTime = estimatedTime; }
+
+    static int getCount() { return count; }
+
+    void print() const {
+        cout << "Task: " << name
+             << " | Description: " << description
+             << " | Type: " << type
+             << " | Estimated Time: " << estimatedTime << "h" << endl;
+    }
+};
+
+int DevelopmentTask::count = 0;
+
+class Developer {
+private:
+    string fullName;
+    string position;
+    string specialization;
+    DevelopmentTask** tasks;
+    int taskCount;
+    static int count;
+
+public:
+    Developer()
+        : fullName("Unknown"), position("None"), specialization("None"), tasks(nullptr), taskCount(0) {
+        count++;
+    }
+
+    Developer(string fullName, string position, string specialization)
+        : fullName(fullName), position(position), specialization(specialization), tasks(nullptr), taskCount(0) {
+        count++;
+    }
+
+    Developer(string fullName, string position)
+        : fullName(fullName), position(position), specialization("None"), tasks(nullptr), taskCount(0) {
+        count++;
+    }
+
+    ~Developer() {
+        delete[] tasks;
+        count--;
+    }
+
+    string getFullName() const { return fullName; }
+    void setFullName(string fullName) { this->fullName = fullName; }
+
+    string getPosition() const { return position; }
+    void setPosition(string position) { this->position = position; }
+
+    string getSpecialization() const { return specialization; }
+    void setSpecialization(string specialization) { this->specialization = specialization; }
+
+    int getTaskCount() const { return taskCount; }
+    DevelopmentTask** getTasks() const { return tasks; }
+
+    void addTask(DevelopmentTask* task) {
+        DevelopmentTask** newTasks = new DevelopmentTask*[taskCount + 1];
+        for (int i = 0; i < taskCount; i++) {
+            newTasks[i] = tasks[i];
+        }
+        newTasks[taskCount] = task;
+        delete[] tasks;
+        tasks = newTasks;
+        taskCount++;
+    }
+
+    static int getCount() { return count; }
+
+    void print() const {
+        cout << "Developer: " << fullName
+             << " | Position: " << position
+             << " | Specialization: " << specialization << endl;
+        cout << "Assigned Tasks (" << taskCount << "):" << endl;
+        for (int i = 0; i < taskCount; i++) {
+            cout << "  - ";
+            tasks[i]->print();
+        }
+    }
+};
+
+int Developer::count = 0;
+
+int main() {
+    DevelopmentTask* task1 = new DevelopmentTask();
+    DevelopmentTask* task2 = new DevelopmentTask("API Auth", "Implement JWT", "Backend", 8.5);
+    DevelopmentTask* task3 = new DevelopmentTask("UI Fix", "Frontend");
+
+    task1->setName("Database Migration");
+    task1->setDescription("Migrate schema to v2");
+    task1->setEstimatedTime(4.0);
+
+    task3->setDescription("Fix navbar alignment");
+    task3->setEstimatedTime(2.5);
+
+    Developer* dev1 = new Developer();
+    Developer* dev2 = new Developer("John Doe", "Senior Developer", "C++");
+    Developer* dev3 = new Developer("Jane Smith", "Middle Developer");
+
+    dev1->setFullName("Alex Brown");
+    dev1->setPosition("Junior Developer");
+    dev1->setSpecialization("Fullstack");
+
+    dev3->setSpecialization("Frontend");
+
+    dev2->addTask(task1);
+    dev2->addTask(task2);
+    dev3->addTask(task3);
+
+    cout << "Tasks count before deletion: " << DevelopmentTask::getCount() << endl;
+    cout << "Developers count before deletion: " << Developer::getCount() << endl;
+    cout << endl;
+
+    dev1->print();
+    cout << endl;
+    dev2->print();
+    cout << endl;
+    dev3->print();
+    cout << endl;
+
+    cout << "Get check -> Task2 Type: " << task2->getType()
+         << ", Dev2 FullName: " << dev2->getFullName() << endl;
+    cout << endl;
+
+    delete dev1;
+    delete dev2;
+    delete dev3;
+
+    delete task1;
+    delete task2;
+    delete task3;
+
+    cout << "Tasks count after deletion: " << DevelopmentTask::getCount() << endl;
+    cout << "Developers count after deletion: " << Developer::getCount() << endl;
+
+    return 0;
+}
